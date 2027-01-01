@@ -34,6 +34,7 @@ async function load() {
   try {
     const response = await fetch(SOURCE, { cache: 'no-cache' });
     if (!response.ok) throw new Error(response.status);
+    const first = !schedule;
     schedule = await response.json();
     loadedAt = Date.now();
     filters = cleanFilters(readStore() ?? filters, schedule);
@@ -42,11 +43,21 @@ async function load() {
     if (!day || day < now.day) day = visible(schedule, filters, now)[0]?.day ?? now.day;
     if (day > schedule.to) day = schedule.to;
     render();
+    if (first) revealQuick();
   } catch {
     if (schedule) return; // остаётся то, что уже на экране
     $('day-title').textContent = 'Расписание не загрузилось';
     $('list').replaceChildren(el('div', { class: 'empty' }, 'Проверьте интернет и попробуйте ещё раз. ', el('button', { type: 'button', onclick: load }, 'Загрузить снова')));
   }
+}
+
+/** Прокручивает ряд быстрых фильтров к первому выбранному, если его не видно. */
+function revealQuick() {
+  const row = $('quick');
+  const chosen = row.querySelector('[aria-pressed="true"]');
+  if (!chosen) return;
+  const left = chosen.offsetLeft - row.offsetLeft;
+  if (left < row.scrollLeft || left + chosen.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = left - 16;
 }
 
 function toggle(key, value) {
@@ -164,7 +175,7 @@ function openCard(item) {
   card.replaceChildren(
     el('div', { class: 'card-head' },
       el('div', {}, el('span', { class: 'card-type' }, el('span', { class: 'dot' }), type.full), close),
-      el('h2', { id: 'card-name' }, item.name)),
+      el('h2', { id: 'card-name', tabindex: '-1', autofocus: true }, item.name)),
     el('div', { class: 'facts' },
       el('div', {}, el('b', { class: 'time' }, `${time(item.at)}–${time(item.at + item.len)}`), el('span', {}, `${DAYS[weekdayOf(item.day)]}, ${longDate(item.day)}, ${item.len} мин`)),
       el('div', {}, el('b', {}, item.place), el('span', {}, studio.name)),
@@ -184,6 +195,7 @@ for (const dialog of document.querySelectorAll('dialog')) {
   });
 }
 $('open-filters').addEventListener('click', () => { if (schedule) { $('filters').showModal(); $('filters').scrollTop = 0; } });
+$('filters').addEventListener('close', revealQuick);
 $('reset').addEventListener('click', reset);
 $('prev').addEventListener('click', () => go(addDays(day, -7)));
 $('next').addEventListener('click', () => go(addDays(mondayOf(day), 7)));

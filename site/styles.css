@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light;
+  color-scheme: only light;
   --ink: #241640;
   --mute: #5f5675;
   --line: #dcd6e6;
@@ -9,7 +9,7 @@
   --top: env(safe-area-inset-top, 0px);
 }
 * { box-sizing: border-box; min-width: 0; }
-html { background: var(--sun); -webkit-text-size-adjust: 100%; }
+html { background: #fff; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0 auto; max-width: 640px; min-height: 100vh; min-height: 100dvh;
   background: #fff; color: var(--ink);
@@ -43,7 +43,7 @@ h1 { flex: 1; margin-left: 8px; font-size: 26px; font-weight: 700; letter-spacin
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips.scroll { flex-wrap: nowrap; overflow-x: auto; padding: 12px var(--side) 6px; scrollbar-width: none; }
 .chips.scroll::-webkit-scrollbar { display: none; }
-.chips button { flex: none; min-height: 44px; padding: 0 15px; display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; }
+.chips button { flex: none; min-height: 44px; padding: 0 15px; display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; white-space: nowrap; }
 .chips button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 .dot { width: 14px; height: 14px; flex: none; border-radius: 4px; background: var(--c); box-shadow: 0 0 0 1.5px #fff; }
 
