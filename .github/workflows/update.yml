@@ -34,6 +34,13 @@ jobs:
         run: node collector/collect.mjs
         env:
           PREVIOUS_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/schedule.json
+      - name: Добавить версию к скриптам и стилям, чтобы телефон не смешивал старые файлы с новыми
+        run: |
+          v="${GITHUB_SHA::8}"
+          sed -i "s/\"styles\.css\"/\"styles.css?v=$v\"/; s/\"app\.js\"/\"app.js?v=$v\"/" site/index.html
+          sed -i "s#'\./logic\.js'#'./logic.js?v=$v'#" site/app.js
+          test "$(grep -c "?v=$v" site/index.html)" = 2
+          grep -q "logic.js?v=$v" site/app.js
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
