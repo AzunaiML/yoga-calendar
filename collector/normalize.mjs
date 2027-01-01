@@ -33,22 +33,23 @@ export function classify(name, kind = 'Class') {
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', ndash: '–', mdash: '—', hellip: '…' };
 
-/** HTML из Mindbody → обычный текст, обрезанный по концу предложения. */
+/** HTML из Mindbody → обычный текст с абзацами, обрезанный по концу предложения. */
 export function plainText(html, limit = 420) {
   const text = String(html ?? '')
     .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/<br\s*\/?>|<\/(p|div|li|h[1-6])>/gi, '\n')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&#(x?)([0-9a-f]+);/gi, (_, hex, code) => String.fromCodePoint(parseInt(code, hex ? 16 : 10)))
     .replace(/&([a-z]+);/gi, (whole, name) => ENTITIES[name.toLowerCase()] ?? whole)
-    .replace(/\s+/g, ' ')
-    .trim();
+    .split('\n').map((line) => line.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
   if (text.length <= limit) return text;
   const cut = text.slice(0, limit);
-  const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
-  return end > limit / 3 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(' '))}…`;
+  const end = Math.max(...[...cut.matchAll(/[.!?](?=\s)/g)].map((match) => match.index + 1), 0);
+  return end > limit / 3 ? cut.slice(0, end) : `${cut.slice(0, cut.search(/\s\S*$/))}…`;
 }
 
-export const tidy = (text) => plainText(text, Infinity).replace(/\s*\((camden|ranelagh|rathmines|charlemont|harold['’]s cross)\)$/i, '');
+export const tidy = (text) => plainText(text, Infinity).replace(/\n/g, ' ').replace(/\s*\((camden|ranelagh|rathmines|charlemont|harold['’]s cross)\)$/i, '');
 
 /** Сырое занятие Mindbody → запись календаря. */
 export function normalize(raw, studio) {

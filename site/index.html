@@ -1,1 +1,56 @@
-<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Календарь занятий</title><p>Скоро здесь будет расписание.</p>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Календарь занятий</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Йога, пилатес и барр в Yoga Dublin и YogaHub Camden">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FFD23F">
+<meta name="color-scheme" content="light">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-title" content="Занятия">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="data/schedule.json" as="fetch" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;600;700&amp;display=swap">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <h1 id="week">Календарь</h1>
+    <button type="button" class="icon" id="prev" aria-label="Предыдущая неделя"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5"/></svg></button>
+    <button type="button" class="icon" id="next" aria-label="Следующая неделя"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5"/></svg></button>
+    <button type="button" class="filter" id="open-filters" aria-label="Фильтры"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 7h8M17 7h2M3 15h2M11 15h8"/><circle cx="14" cy="7" r="2.6"/><circle cx="8" cy="15" r="2.6"/></svg><span id="badge" hidden></span></button>
+  </div>
+  <div class="days" id="days"></div>
+</header>
+
+<div class="chips scroll" id="quick" role="group" aria-label="Тип занятия"></div>
+
+<main id="main">
+  <p class="notice" id="notice" hidden></p>
+  <h2 id="day-title" tabindex="-1">Загружаю расписание…</h2>
+  <div id="list"></div>
+  <p class="updated" id="updated"></p>
+</main>
+
+<dialog id="filters" aria-labelledby="filters-title">
+  <div class="sheet-head"><h2 id="filters-title">Фильтры</h2><button type="button" class="icon" data-close aria-label="Закрыть фильтры"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+  <div class="sheet-body">
+    <h3 id="f-studio">Студия</h3><div class="chips" id="studios" role="group" aria-labelledby="f-studio"></div>
+    <h3 id="f-place">Локация</h3><div class="chips" id="places" role="group" aria-labelledby="f-place"></div>
+    <h3 id="f-type">Тип занятия</h3><div class="chips" id="types" role="group" aria-labelledby="f-type"></div>
+  </div>
+  <div class="sheet-foot"><button type="button" class="plain" id="reset">Сбросить</button><button type="button" class="main" id="apply" data-close></button></div>
+</dialog>
+
+<dialog id="card" aria-labelledby="card-name"></dialog>
+
+<noscript><p class="notice">Для расписания нужен включённый JavaScript.</p></noscript>
+</body>
+</html>

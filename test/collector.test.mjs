@@ -67,7 +67,7 @@ test('типы занятий', () => {
 });
 
 test('описание: без разметки, обрезано по предложению', () => {
-  assert.equal(plainText('<div>Bring water &amp; a towel.<br>It&#39;s hot.</div><script>alert(1)</script>'), "Bring water & a towel. It's hot.");
+  assert.equal(plainText('<div>Bring water &amp; a towel.<br>It&#39;s hot.</div><script>alert(1)</script>'), "Bring water & a towel.\nIt's hot.");
   const long = plainText('First sentence here. Second sentence is much longer than the rest of it.', 40);
   assert.equal(long, 'First sentence here.');
 });
