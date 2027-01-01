@@ -1,0 +1,10 @@
+{
+  "name": "yoga-calendar",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "test": "node --test",
+    "collect": "node collector/collect.mjs"
+  }
+}
