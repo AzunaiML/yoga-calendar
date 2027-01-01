@@ -12,8 +12,8 @@ const ids = (filters, now = { day: '2027-01-05', minutes: 0 }) => site.visible(s
 
 test('недели и даты', () => {
   assert.equal(site.mondayOf('2027-01-10'), '2027-01-04');
-  assert.equal(site.weekTitle('2027-01-04'), '4–10 января');
-  assert.equal(site.weekTitle('2026-12-28'), '28 дек – 3 янв');
+  assert.equal(site.weekTitle('2027-01-04'), '4–10 January');
+  assert.equal(site.weekTitle('2026-12-28'), '28 Dec – 3 Jan');
   assert.equal(site.addDays('2027-03-27', 7), '2027-04-03');
   assert.equal(site.time(435), '7:15');
 });
@@ -22,8 +22,8 @@ test('сегодня считается по Дублину', () => {
   assert.deepEqual(site.dublin(Date.parse('2027-07-01T23:30:00Z')), { day: '2027-07-02', minutes: 30 });
 });
 
-test('склонение', () => {
-  assert.deepEqual([1, 3, 11, 21, 25, 112].map(site.classesCount), ['1 занятие', '3 занятия', '11 занятий', '21 занятие', '25 занятий', '112 занятий']);
+test('число занятий', () => {
+  assert.deepEqual([1, 2, 21].map(site.classesCount), ['1 class', '2 classes', '21 classes']);
 });
 
 test('фильтры складываются, сауна скрыта, пока её не выбрали', () => {
@@ -55,8 +55,8 @@ test('состояние записи и пометки', () => {
   const now = Date.parse('2027-01-01T12:00:00Z');
   const state = (over) => site.bookingState(item(over), now);
   assert.deepEqual([state({}), state({ free: 0 }), state({ free: 0, waitlist: true }), state({ opens: '2027-01-03T00:00:00Z' }), state({ cancelled: true })], ['book', 'full', 'waitlist', 'later', 'cancelled']);
-  assert.equal(site.spots(item({ opens: '2027-01-03T00:00:00Z' }), 'later'), 'Запись откроется 3 января');
-  assert.equal(site.note(item({ free: 2 }), 'book'), 'Осталось 2');
+  assert.equal(site.spots(item({ opens: '2027-01-03T00:00:00Z' }), 'later'), 'Booking opens 3 January');
+  assert.equal(site.note(item({ free: 2 }), 'book'), '2 spots left');
   assert.equal(site.note(item(), 'book'), '');
 });
 
@@ -66,4 +66,23 @@ test('предупреждение, если студия давно не обн
 
 test('у каждого типа из сборщика есть оформление', () => {
   for (const name of ['Flow', 'Hot Yoga', 'Pilates', 'Reformer', 'Barre', 'Yin', 'Prenatal', 'Workshop', 'Sauna']) assert.ok(site.TYPES[classify(name)], name);
+});
+
+test('в интерфейсе не осталось русского текста', async () => {
+  const { readFile } = await import('node:fs/promises');
+  for (const file of ['index.html', 'app.js', 'logic.js', 'manifest.webmanifest']) {
+    const text = await readFile(new URL(`../site/${file}`, import.meta.url), 'utf8');
+    const shown = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');
+    assert.deepEqual(shown.match(/[а-яё]+/gi), null, file);
+  }
+});
+
+test('текст в пилюлях читается: контраст не ниже 4.5', () => {
+  const light = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  for (const [key, { text, tint }] of Object.entries(site.TYPES)) {
+    const ratio = (light(tint) + 0.05) / (light(text) + 0.05);
+    assert.ok(ratio >= 4.5, `${key}: ${ratio.toFixed(1)}`);
+  }
 });

@@ -46,8 +46,8 @@ async function load() {
     if (first) revealQuick();
   } catch {
     if (schedule) return; // остаётся то, что уже на экране
-    $('day-title').textContent = 'Расписание не загрузилось';
-    $('list').replaceChildren(el('div', { class: 'empty' }, 'Проверьте интернет и попробуйте ещё раз. ', el('button', { type: 'button', onclick: load }, 'Загрузить снова')));
+    $('day-title').textContent = 'Couldn’t load the schedule';
+    $('list').replaceChildren(el('div', { class: 'empty' }, 'Check your connection and try again. ', el('button', { type: 'button', onclick: load }, 'Try again')));
   }
 }
 
@@ -67,9 +67,9 @@ function toggle(key, value) {
   render();
 }
 
-function chip(key, value, label, color) {
-  return el('button', { type: 'button', 'data-key': `${key}:${value}`, 'aria-pressed': String(filters[key].includes(value)), onclick: () => toggle(key, value) },
-    color ? el('span', { class: 'dot', style: { '--c': color } }) : '', label);
+function chip(key, value, label, type) {
+  return el('button', { type: 'button', style: type && { '--tint': type.tint, '--text': type.text }, 'data-key': `${key}:${value}`, 'aria-pressed': String(filters[key].includes(value)), onclick: () => toggle(key, value) },
+    type ? el('span', { class: 'dot', style: { '--dot': type.dot } }) : '', label);
 }
 
 /** Меняет содержимое, сохраняя фокус на той же кнопке и прокрутку. */
@@ -86,9 +86,9 @@ function row(item) {
   const state = bookingState(item);
   const mark = note(item, state);
   return el('button', { type: 'button', class: state === 'cancelled' ? 'class off' : 'class', 'data-key': `class:${item.studio}${item.id}`, onclick: () => openCard(item) },
-    el('span', { class: 'mat', style: { '--c': type.color, width: `${Math.max(59, Math.min(44 + item.len * 0.5, 92))}px` } }, el('b', {}, time(item.at)), `${item.len} мин`),
+    el('span', { class: 'when' }, el('b', {}, time(item.at)), `${item.len} min`),
     el('span', { class: 'what' },
-      el('b', {}, item.name),
+      el('b', { class: 'pill', style: { '--tint': type.tint, '--text': type.text } }, item.name),
       el('span', {}, [item.place, item.who].filter(Boolean).join(', ')),
       mark ? el('span', { class: 'few' }, mark) : ''));
 }
@@ -106,27 +106,27 @@ function render() {
   const count = filterCount(filters);
   $('badge').hidden = !count;
   $('badge').textContent = count;
-  $('open-filters').setAttribute('aria-label', count ? `Фильтры, выбрано: ${count}` : 'Фильтры');
+  $('open-filters').setAttribute('aria-label', count ? `Filters, ${count} selected` : 'Filters');
 
   fill($('days'), SHORT.map((label, index) => {
     const date = addDays(monday, index);
     return el('button', {
       type: 'button', 'data-key': date, disabled: date < now.day, 'aria-pressed': String(date === day),
-      'aria-label': `${DAYS[index]}, ${longDate(date)}${date === now.day ? ', сегодня' : ''}`,
+      'aria-label': `${DAYS[index]} ${longDate(date)}${date === now.day ? ', today' : ''}`,
       class: [withClasses.has(date) ? '' : 'none', date === now.day ? 'today' : ''].join(' ').trim() || undefined,
       onclick: () => go(date),
     }, label, el('b', {}, String(dateNumber(date))));
   }));
 
-  fill($('quick'), Object.entries(TYPES).map(([key, type]) => chip('types', key, type.short, type.color)));
+  fill($('quick'), Object.entries(TYPES).map(([key, type]) => chip('types', key, type.short, type)));
   fill($('studios'), Object.entries(schedule.studios).map(([key, studio]) => chip('studios', key, studio.name)));
   fill($('places'), placesOf(schedule, filters.studios).map((place) => chip('places', place, place)));
-  fill($('types'), Object.entries(TYPES).map(([key, type]) => chip('types', key, type.full, type.color)));
+  fill($('types'), Object.entries(TYPES).map(([key, type]) => chip('types', key, type.full, type)));
   const inWeek = shown.filter((item) => mondayOf(item.day) === monday).length;
-  $('apply').textContent = inWeek ? `Показать ${classesCount(inWeek)}` : 'Нет на этой неделе';
+  $('apply').textContent = inWeek ? `Show ${classesCount(inWeek)}` : 'None this week';
 
-  const name = day === now.day ? 'Сегодня' : day === addDays(now.day, 1) ? 'Завтра' : DAYS[weekdayOf(day)];
-  $('day-title').textContent = `${name}, ${today.length ? classesCount(today.length) : 'занятий нет'}`;
+  const name = day === now.day ? 'Today' : day === addDays(now.day, 1) ? 'Tomorrow' : DAYS[weekdayOf(day)];
+  $('day-title').textContent = `${name}, ${today.length ? classesCount(today.length) : 'no classes'}`;
   fill($('list'), today.length
     ? PARTS.flatMap((title, index) => {
       const items = today.filter((item) => partOf(item.at) === index);
@@ -136,16 +136,16 @@ function render() {
 
   const stale = staleStudios(schedule);
   $('notice').hidden = !stale.length;
-  $('notice').textContent = stale.map((studio) => `${studio.name}: данные обновлялись ${updatedLabel(studio.updated)}.`).join(' ') + ' Проверьте время на странице записи.';
-  $('updated').textContent = `Расписание обновлено ${updatedLabel(schedule.generated)}`;
+  $('notice').textContent = stale.map((studio) => `${studio.name} was last updated ${updatedLabel(studio.updated)}.`).join(' ') + ' Check the time on the booking page.';
+  $('updated').textContent = `Updated ${updatedLabel(schedule.generated)}`;
 }
 
 function emptyDay(shown, count, now) {
   const next = shown.find((item) => item.day > day);
   return el('div', { class: 'empty' },
-    el('p', {}, count ? 'По выбранным фильтрам ничего не нашлось.' : day === now.day ? 'Все сегодняшние занятия уже начались.' : 'В этот день расписание пустое.'),
-    next ? el('button', { type: 'button', onclick: () => go(next.day) }, `Ближайшее: ${longDate(next.day)}, ${time(next.at)}`) : '',
-    !next && count ? el('button', { type: 'button', onclick: reset }, 'Сбросить фильтры') : '');
+    el('p', {}, count ? 'No classes match your filters.' : day === now.day ? 'All of today’s classes have already started.' : 'Nothing is scheduled for this day.'),
+    next ? el('button', { type: 'button', onclick: () => go(next.day) }, `Next class: ${longDate(next.day)}, ${time(next.at)}`) : '',
+    !next && count ? el('button', { type: 'button', onclick: reset }, 'Clear filters') : '');
 }
 
 function go(date) {
@@ -167,24 +167,25 @@ function openCard(item) {
   const state = bookingState(item);
   const about = schedule.about[`${item.studio}|${item.name}`];
   const close = $('filters').querySelector('[data-close]').cloneNode(true);
-  close.setAttribute('aria-label', 'Закрыть карточку');
-  const action = { book: 'Забронировать', waitlist: 'Встать в лист ожидания' }[state];
+  close.setAttribute('aria-label', 'Close class details');
+  const action = { book: 'Book class', waitlist: 'Join waitlist' }[state];
   const card = $('card');
-  card.style.setProperty('--c', type.color);
   card.style.setProperty('--tint', type.tint);
+  card.style.setProperty('--text', type.text);
+  card.style.setProperty('--dot', type.dot);
   card.replaceChildren(
     el('div', { class: 'card-head' },
       el('div', {}, el('span', { class: 'card-type' }, el('span', { class: 'dot' }), type.full), close),
-      el('h2', { id: 'card-name', tabindex: '-1', autofocus: true }, item.name)),
+      el('h2', { id: 'card-name', class: 'pill', tabindex: '-1', autofocus: true }, item.name)),
     el('div', { class: 'facts' },
-      el('div', {}, el('b', { class: 'time' }, `${time(item.at)}–${time(item.at + item.len)}`), el('span', {}, `${DAYS[weekdayOf(item.day)]}, ${longDate(item.day)}, ${item.len} мин`)),
+      el('div', {}, el('b', { class: 'time' }, `${time(item.at)}–${time(item.at + item.len)}`), el('span', {}, `${DAYS[weekdayOf(item.day)]} ${longDate(item.day)}, ${item.len} min`)),
       el('div', {}, el('b', {}, item.place), el('span', {}, studio.name)),
-      item.who ? el('div', {}, el('b', {}, item.who), el('span', {}, 'Преподаватель')) : '',
-      about ? el('p', { lang: 'en' }, about) : ''),
+      item.who ? el('div', {}, el('b', {}, item.who), el('span', {}, 'Teacher')) : '',
+      about ? el('p', {}, about) : ''),
     el('div', { class: 'book' },
       el('b', {}, spots(item, state)),
       action ? el('a', { class: 'main', href: bookingUrl(item, studio), target: '_blank', rel: 'noopener' }, action) : '',
-      action ? el('small', {}, 'Откроется Mindbody, там нужно войти в аккаунт') : ''));
+      action ? el('small', {}, 'Opens Mindbody, where you’ll need to log in') : ''));
   card.showModal();
   card.scrollTop = 0;
 }

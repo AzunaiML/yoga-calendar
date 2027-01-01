@@ -1,21 +1,21 @@
 // Чистая логика календаря: даты, фильтры, подписи, ссылка на бронирование.
 
+// text и tint красят пилюлю с названием, dot — точку в фильтре.
 export const TYPES = {
-  yoga: { short: 'Йога', full: 'Йога', color: '#2456C8', tint: '#DCE7FF' },
-  hot: { short: 'Hot yoga', full: 'Hot yoga', color: '#C22F17', tint: '#FFE0D8' },
-  pilates: { short: 'Пилатес', full: 'Пилатес', color: '#7A3FB5', tint: '#EEDFFC' },
-  reformer: { short: 'Реформер', full: 'Реформер', color: '#A3246B', tint: '#FBDCEC' },
-  barre: { short: 'Барр', full: 'Барр', color: '#8A5A00', tint: '#FFEDC2' },
-  yin: { short: 'Инь', full: 'Инь, восстановление', color: '#176B60', tint: '#D3F1EA' },
-  mums: { short: 'Для мам', full: 'Для беременных и мам', color: '#4F6B1C', tint: '#E6F0C9' },
-  other: { short: 'Другое', full: 'Мастер-классы и другое', color: '#555B6E', tint: '#E8E9EE' },
-  sauna: { short: 'Сауна', full: 'Сауна', color: '#6B4F3F', tint: '#EEE4DD' },
+  yoga: { short: 'Yoga', full: 'Yoga', text: '#2B4C9B', tint: '#DFE8FF', dot: '#7FA2F5' },
+  hot: { short: 'Hot yoga', full: 'Hot yoga', text: '#96371F', tint: '#FFE1D7', dot: '#F58B6C' },
+  pilates: { short: 'Pilates', full: 'Pilates', text: '#5E3A97', tint: '#ECE2FD', dot: '#AF86EC' },
+  reformer: { short: 'Reformer', full: 'Reformer', text: '#8A2A5C', tint: '#FCDFEC', dot: '#EC7FB3' },
+  barre: { short: 'Barre', full: 'Barre', text: '#725000', tint: '#FFECC4', dot: '#F2B63C' },
+  yin: { short: 'Yin', full: 'Yin & restorative', text: '#1E5F53', tint: '#D7F1EA', dot: '#5DC2A8' },
+  mums: { short: 'Mums', full: 'Pregnancy & mums', text: '#4A5F18', tint: '#E8F1CF', dot: '#A5C254' },
+  other: { short: 'Other', full: 'Workshops & other', text: '#4C5365', tint: '#E9EBF1', dot: '#A3A9BA' },
+  sauna: { short: 'Sauna', full: 'Sauna', text: '#6B4A38', tint: '#F2E7DF', dot: '#BF9780' },
 };
-export const DAYS = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
-export const SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-const MONTHS_SHORT = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
-export const PARTS = ['Утро', 'День', 'Вечер'];
+export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+export const SHORT = DAYS.map((day) => day.slice(0, 3));
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const PARTS = ['Morning', 'Afternoon', 'Evening'];
 
 const utc = (day) => new Date(`${day}T00:00:00Z`);
 export const addDays = (day, count) => new Date(utc(day).getTime() + count * 864e5).toISOString().slice(0, 10);
@@ -27,7 +27,7 @@ export const longDate = (day) => `${dateNumber(day)} ${MONTHS[utc(day).getUTCMon
 export function weekTitle(monday) {
   const sunday = addDays(monday, 6);
   if (monday.slice(0, 7) === sunday.slice(0, 7)) return `${dateNumber(monday)}–${longDate(sunday)}`;
-  const short = (day) => `${dateNumber(day)} ${MONTHS_SHORT[utc(day).getUTCMonth()]}`;
+  const short = (day) => `${dateNumber(day)} ${MONTHS[utc(day).getUTCMonth()].slice(0, 3)}`;
   return `${short(monday)} – ${short(sunday)}`;
 }
 
@@ -40,11 +40,7 @@ export function dublin(instant = Date.now()) {
 
 export const time = (minutes) => `${Math.floor(minutes / 60) % 24}:${String(minutes % 60).padStart(2, '0')}`;
 export const partOf = (minutes) => (minutes < 720 ? 0 : minutes < 1020 ? 1 : 2);
-export function plural(count, one, few, many) {
-  const tens = count % 100, units = count % 10;
-  return `${count} ${units === 1 && tens !== 11 ? one : units > 1 && units < 5 && (tens < 12 || tens > 14) ? few : many}`;
-}
-export const classesCount = (count) => plural(count, 'занятие', 'занятия', 'занятий');
+export const classesCount = (count) => `${count} ${count === 1 ? 'class' : 'classes'}`;
 
 export const emptyFilters = () => ({ studios: [], places: [], types: [] });
 export const filterCount = (f) => f.studios.length + f.places.length + f.types.length;
@@ -96,24 +92,25 @@ export function bookingState(item, now = Date.now()) {
 }
 
 export function spots(item, state) {
-  if (state === 'cancelled') return 'Занятие отменено';
-  if (state === 'later') return `Запись откроется ${longDate(dublin(item.opens).day)}`;
-  if (state === 'book') return item.of ? `Свободно ${item.free} из ${item.of}` : `Свободно ${item.free}`;
-  return state === 'waitlist' ? 'Мест нет, открыт лист ожидания' : 'Мест нет';
+  if (state === 'cancelled') return 'Class cancelled';
+  if (state === 'later') return `Booking opens ${longDate(dublin(item.opens).day)}`;
+  if (state === 'book') return item.of ? `${item.free} of ${item.of} spots left` : spotsLeft(item.free);
+  return state === 'waitlist' ? 'Class full, waitlist open' : 'Class full';
 }
+const spotsLeft = (count) => `${count} ${count === 1 ? 'spot' : 'spots'} left`;
 
 /** Короткая пометка в списке: только когда она что-то меняет. */
 export function note(item, state) {
-  if (state === 'cancelled') return 'Отменено';
-  if (state === 'waitlist') return 'Лист ожидания';
-  if (state === 'full') return 'Мест нет';
-  return state === 'book' && item.free <= 5 ? `Осталось ${item.free}` : '';
+  if (state === 'cancelled') return 'Cancelled';
+  if (state === 'waitlist') return 'Waitlist';
+  if (state === 'full') return 'Full';
+  return state === 'book' && item.free <= 5 ? spotsLeft(item.free) : '';
 }
 
 export function updatedLabel(iso, now = Date.now()) {
-  if (!iso) return 'давно';
+  if (!iso) return 'a while ago';
   const then = dublin(iso), today = dublin(now);
-  return then.day === today.day ? `сегодня в ${time(then.minutes)}` : `${longDate(then.day)} в ${time(then.minutes)}`;
+  return `${then.day === today.day ? 'today' : longDate(then.day)} at ${time(then.minutes)}`;
 }
 
 const STALE = 2 * 36e5;
