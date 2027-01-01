@@ -1,7 +1,7 @@
 import {
   DAYS, PARTS, SHORT, TYPES, addDays, bookingState, bookingUrl, classesCount, cleanFilters, dateNumber, dublin,
-  emptyFilters, filterCount, longDate, mondayOf, note, partOf, placesOf, spots, staleStudios, time, updatedLabel,
-  visible, weekdayOf, weekTitle, whereAndWho,
+  emptyFilters, filterCount, longDate, mondayOf, note, partOf, placeColor, placesOf, spots, staleStudios, time, updatedLabel,
+  visible, weekdayOf, weekTitle, where,
 } from './logic.js';
 
 const SOURCE = 'data/schedule.json';
@@ -81,15 +81,19 @@ function fill(container, nodes) {
   if (focused) [...container.querySelectorAll('[data-key]')].find((node) => node.dataset.key === focused)?.focus({ preventScroll: true });
 }
 
+function placePill(item) {
+  const { text, tint } = placeColor(item.place);
+  return el('span', { class: 'pill', style: { '--tint': tint, '--text': text } }, where(item, schedule.studios[item.studio]));
+}
+
 function row(item) {
-  const type = TYPES[item.type];
   const state = bookingState(item);
   const mark = note(item, state);
   return el('button', { type: 'button', class: state === 'cancelled' ? 'class off' : 'class', 'data-key': `class:${item.studio}${item.id}`, onclick: () => openCard(item) },
     el('span', { class: 'when' }, el('b', {}, time(item.at)), `${item.len} min`),
     el('span', { class: 'what' },
-      el('b', { class: 'pill', style: { '--tint': type.tint, '--text': type.text } }, item.name),
-      el('span', {}, whereAndWho(item, schedule.studios[item.studio])),
+      el('b', {}, item.name),
+      el('span', { class: 'where' }, placePill(item), item.who ? el('span', {}, item.who) : ''),
       mark ? el('span', { class: 'few' }, mark) : ''));
 }
 
@@ -171,16 +175,14 @@ function openCard(item) {
   close.setAttribute('aria-label', 'Close class details');
   const action = { book: 'Book class', waitlist: 'Join waitlist' }[state];
   const card = $('card');
-  card.style.setProperty('--tint', type.tint);
-  card.style.setProperty('--text', type.text);
   card.style.setProperty('--dot', type.dot);
   card.replaceChildren(
     el('div', { class: 'card-head' },
       el('div', {}, el('span', { class: 'card-type' }, el('span', { class: 'dot' }), type.full), close),
-      el('h2', { id: 'card-name', class: 'pill', tabindex: '-1', autofocus: true }, item.name)),
+      el('h2', { id: 'card-name', tabindex: '-1', autofocus: true }, item.name)),
     el('div', { class: 'facts' },
       el('div', {}, el('b', { class: 'time' }, `${time(item.at)}–${time(item.at + item.len)}`), el('span', {}, `${DAYS[weekdayOf(item.day)]} ${longDate(item.day)}, ${item.len} min`)),
-      el('div', {}, el('b', {}, studio.name), el('span', {}, item.place)),
+      placePill(item),
       item.who ? el('div', {}, el('b', {}, item.who), el('span', {}, 'Teacher')) : '',
       about ? el('p', {}, about) : ''),
     el('div', { class: 'book' },

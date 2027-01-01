@@ -81,15 +81,16 @@ test('текст в пилюлях читается: контраст не ни�
   const light = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
     .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
     .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
-  for (const [key, { text, tint }] of Object.entries(site.TYPES)) {
+  for (const [key, { text, tint }] of Object.entries({ ...site.TYPES, ...site.PLACES, unknown: site.placeColor('New place') })) {
     const ratio = (light(tint) + 0.05) / (light(text) + 0.05);
     assert.ok(ratio >= 4.5, `${key}: ${ratio.toFixed(1)}`);
   }
 });
 
-test('подпись: студия, локация, преподаватель', () => {
-  const plain = (over) => site.whereAndWho(item(over), schedule.studios.yd).replaceAll('\u00a0', ' ');
-  assert.equal(plain({ who: 'Becky Sutherland' }), 'Yoga Dublin, Ranelagh, Becky Sutherland');
-  assert.equal(plain({}), 'Yoga Dublin, Ranelagh');
-  assert.ok(site.whereAndWho(item({ place: "Harold's Cross" }), schedule.studios.yd).includes("Harold's\u00a0Cross"));
+test('пилюля: студия и локация вместе, у каждой локации свой цвет', () => {
+  assert.equal(site.where(item({ place: "Harold's Cross" }), schedule.studios.yd), "Yoga Dublin, Harold's Cross");
+  const tints = Object.values(site.PLACES).map(({ tint }) => tint);
+  assert.equal(new Set(tints).size, tints.length);
+  assert.deepEqual(site.placeColor('Camden'), site.PLACES.Camden);
+  for (const unknown of ['New place', 'constructor']) assert.ok(!tints.includes(site.placeColor(unknown).tint) && site.placeColor(unknown).text, unknown);
 });

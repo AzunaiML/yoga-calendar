@@ -12,6 +12,16 @@ export const TYPES = {
   other: { short: 'Other', full: 'Workshops & other', text: '#4C5365', tint: '#E9EBF1', dot: '#A3A9BA' },
   sauna: { short: 'Sauna', full: 'Sauna', text: '#6B4A38', tint: '#F2E7DF', dot: '#BF9780' },
 };
+/** Цвет пилюли «студия, локация». Новая локация до добавления сюда будет серой. */
+export const PLACES = {
+  Camden: { text: '#96371F', tint: '#FFE1D7' },
+  Ranelagh: { text: '#2B4C9B', tint: '#DFE8FF' },
+  Rathmines: { text: '#5E3A97', tint: '#ECE2FD' },
+  Charlemont: { text: '#8A2A5C', tint: '#FCDFEC' },
+  "Harold's Cross": { text: '#1E5F53', tint: '#D7F1EA' },
+};
+const OTHER_PLACE = { text: '#565069', tint: '#EFEDF5' };
+export const placeColor = (place) => (Object.hasOwn(PLACES, place) ? PLACES[place] : OTHER_PLACE);
 export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const SHORT = DAYS.map((day) => day.slice(0, 3));
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -40,9 +50,8 @@ export function dublin(instant = Date.now()) {
 
 export const time = (minutes) => `${Math.floor(minutes / 60) % 24}:${String(minutes % 60).padStart(2, '0')}`;
 export const partOf = (minutes) => (minutes < 720 ? 0 : minutes < 1020 ? 1 : 2);
-/** «Студия, локация, преподаватель». Строка переносится между частями, а не внутри них. */
-export const whereAndWho = (item, studio) =>
-  [studio.name, item.place, ...(item.who ?? '').split(', ')].filter(Boolean).map((part) => part.replaceAll(' ', '\u00a0')).join(', ');
+/** Подпись в пилюле: «Студия, локация». */
+export const where = (item, studio) => [studio.name, item.place].filter(Boolean).join(', ');
 
 export const classesCount = (count) => `${count} ${count === 1 ? 'class' : 'classes'}`;
 
