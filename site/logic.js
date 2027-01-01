@@ -40,6 +40,10 @@ export function dublin(instant = Date.now()) {
 
 export const time = (minutes) => `${Math.floor(minutes / 60) % 24}:${String(minutes % 60).padStart(2, '0')}`;
 export const partOf = (minutes) => (minutes < 720 ? 0 : minutes < 1020 ? 1 : 2);
+/** «Студия, локация, преподаватель». Строка переносится между частями, а не внутри них. */
+export const whereAndWho = (item, studio) =>
+  [studio.name, item.place, ...(item.who ?? '').split(', ')].filter(Boolean).map((part) => part.replaceAll(' ', '\u00a0')).join(', ');
+
 export const classesCount = (count) => `${count} ${count === 1 ? 'class' : 'classes'}`;
 
 export const emptyFilters = () => ({ studios: [], places: [], types: [] });

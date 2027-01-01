@@ -86,3 +86,10 @@ test('текст в пилюлях читается: контраст не ни�
     assert.ok(ratio >= 4.5, `${key}: ${ratio.toFixed(1)}`);
   }
 });
+
+test('подпись: студия, локация, преподаватель', () => {
+  const plain = (over) => site.whereAndWho(item(over), schedule.studios.yd).replaceAll('\u00a0', ' ');
+  assert.equal(plain({ who: 'Becky Sutherland' }), 'Yoga Dublin, Ranelagh, Becky Sutherland');
+  assert.equal(plain({}), 'Yoga Dublin, Ranelagh');
+  assert.ok(site.whereAndWho(item({ place: "Harold's Cross" }), schedule.studios.yd).includes("Harold's\u00a0Cross"));
+});

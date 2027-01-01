@@ -1,7 +1,7 @@
 import {
   DAYS, PARTS, SHORT, TYPES, addDays, bookingState, bookingUrl, classesCount, cleanFilters, dateNumber, dublin,
   emptyFilters, filterCount, longDate, mondayOf, note, partOf, placesOf, spots, staleStudios, time, updatedLabel,
-  visible, weekdayOf, weekTitle,
+  visible, weekdayOf, weekTitle, whereAndWho,
 } from './logic.js';
 
 const SOURCE = 'data/schedule.json';
@@ -89,7 +89,7 @@ function row(item) {
     el('span', { class: 'when' }, el('b', {}, time(item.at)), `${item.len} min`),
     el('span', { class: 'what' },
       el('b', { class: 'pill', style: { '--tint': type.tint, '--text': type.text } }, item.name),
-      el('span', {}, [item.place, item.who].filter(Boolean).join(', ')),
+      el('span', {}, whereAndWho(item, schedule.studios[item.studio])),
       mark ? el('span', { class: 'few' }, mark) : ''));
 }
 
@@ -159,6 +159,7 @@ function reset() {
   filters = emptyFilters();
   writeStore();
   render();
+  $('quick').scrollLeft = 0;
 }
 
 function openCard(item) {
@@ -179,7 +180,7 @@ function openCard(item) {
       el('h2', { id: 'card-name', class: 'pill', tabindex: '-1', autofocus: true }, item.name)),
     el('div', { class: 'facts' },
       el('div', {}, el('b', { class: 'time' }, `${time(item.at)}–${time(item.at + item.len)}`), el('span', {}, `${DAYS[weekdayOf(item.day)]} ${longDate(item.day)}, ${item.len} min`)),
-      el('div', {}, el('b', {}, item.place), el('span', {}, studio.name)),
+      el('div', {}, el('b', {}, studio.name), el('span', {}, item.place)),
       item.who ? el('div', {}, el('b', {}, item.who), el('span', {}, 'Teacher')) : '',
       about ? el('p', {}, about) : ''),
     el('div', { class: 'book' },
