@@ -13,14 +13,13 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -52,7 +51,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Не дать GitHub отключить расписание после 60 дней тишины
-        if: github.event_name == 'schedule'
+        if: github.event_name != 'push'
         run: |
           age=$(( ($(date +%s) - $(git log -1 --format=%ct)) / 86400 ))
           if [ "$age" -ge 30 ]; then
@@ -61,3 +60,31 @@ jobs:
             git commit --allow-empty -m 'Keep scheduled updates active'
             git push
           fi
+
+  # Таймер GitHub (schedule) срабатывает раз в несколько часов, поэтому каждое обновление
+  # само запускает следующее. Ждёт не сервер, а настройка Wait timer у окружения hourly-pause.
+  next:
+    needs: update
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: hourly-pause
+    permissions:
+      actions: write
+    steps:
+      - name: Запустить следующее обновление
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          pause=$(gh api "repos/$GH_REPO/environments/hourly-pause" --jq '[.protection_rules[] | select(.type == "wait_timer") | .wait_timer] | add // 0')
+          if [ "$pause" -lt 1 ]; then
+            echo '::error::У окружения hourly-pause нет паузы (Wait timer). Цепочка остановлена, чтобы обновления не шли без перерыва.'
+            exit 1
+          fi
+          latest=$(gh run list --workflow update.yml --branch main --limit 1 --json databaseId --jq '.[0].databaseId')
+          if [ "$latest" != "$GITHUB_RUN_ID" ]; then
+            echo "Уже есть более новое обновление ($latest), оно продолжит цепочку."
+            exit 0
+          fi
+          gh workflow run update.yml --ref main
